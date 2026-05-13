@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IAS Sathi — Push Notifications</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #f5f3f0;
+      --card-bg: #fff;
+      --text: #1e1e1e;
+      --text-muted: #8c8c8c;
+      --accent: #b0844c;
+      --accent-hover: #9a733e;
+      --border: #e8e4df;
+      --input-bg: #fafaf9;
+      --error-bg: #fdf2f2;
+      --error-text: #b91c1c;
+      --error-border: #f9d6d6;
+      --success-bg: #edf7ee;
+      --success-text: #2d6a2e;
+      --success-border: #d3edd4;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { width: 100%; max-width: 480px; }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .logo h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #2c2c2c;
+      letter-spacing: -0.3px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 28px 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    label .optional {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 11px;
+      color: #b0b0b0;
+    }
+
+    input, textarea {
+      width: 100%;
+      font-size: 14px;
+      font-family: inherit;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      outline: none;
+      line-height: 1.5;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(176, 132, 76, 0.12);
+      background: var(--card-bg);
+    }
+
+    input.error, textarea.error {
+      border-color: var(--error-text);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--error-text);
+      margin-top: 4px;
+      display: none;
+    }
+
+    .field-error.visible { display: block; }
+
+    button {
+      width: 100%;
+      padding: 11px 0;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2c2c2c;
+      color: #fff;
+      transition: background 0.15s, opacity 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:hover { background: #1a1a1a; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    button.loading .spinner { display: block; }
+    button.loading .btn-text { display: none; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .toast.error {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .examples {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .examples summary {
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .examples code {
+      display: block;
+      font-size: 12px;
+      background: var(--input-bg);
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-top: 4px;
+      word-break: break-all;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .examples code:hover { background: var(--border); }
+
+    @media (max-width: 400px) {
+      .card { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <h1>IAS<span>Sathi</span></h1>
+    </div>
+    <div class="card">
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="token">FCM Token</label>
+          <textarea id="token" rows="2" placeholder="Paste the device FCM token" autocomplete="off"></textarea>
+          <div class="field-error" id="token-error"></div>
+        </div>
+
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title" type="text" placeholder="Notification title" maxlength="200" autocomplete="off">
+          <div class="field-error" id="title-error"></div>
+        </div>
+
+        <div class="field">
+          <label for="body-text">Body</label>
+          <textarea id="body-text" rows="3" placeholder="Notification message" maxlength="500" autocomplete="off"></textarea>
+          <div class="field-error" id="body-error"></div>
+        </div>
+
+        <div class="field">
+          <label for="link">Link URL <span class="optional">— optional</span></label>
+          <input id="link" type="text" placeholder="https://iassathi.com/games" autocomplete="off">
+        </div>
+
+        <button id="sendBtn" type="submit">
+          <span class="btn-text">Send Notification</span>
+          <span class="spinner"></span>
+        </button>
+      </form>
+
+      <div id="toast" class="toast"></div>
+
+      <details class="examples">
+        <summary>Example URLs for linkToOpenPage</summary>
+        <code>/games</code>
+        <code>/games/news/182</code>
+        <code>/answer-evaluation</code>
+        <code>/news</code>
+        <code>/home</code>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('form');
+      const btn = document.getElementById('sendBtn');
+      const toast = document.getElementById('toast');
+      const fields = {
+        token:   { el: document.getElementById('token'),   err: document.getElementById('token-error') },
+        title:   { el: document.getElementById('title'),   err: document.getElementById('title-error') },
+        body:    { el: document.getElementById('body-text'), err: document.getElementById('body-error') },
+      };
+
+      let sending = false;
+
+      function clearErrors() {
+        Object.values(fields).forEach(f => {
+          f.el.classList.remove('error');
+          f.err.classList.remove('visible');
+        });
+      }
+
+      function setFieldError(key, msg) {
+        fields[key].el.classList.add('error');
+        fields[key].err.textContent = msg;
+        fields[key].err.classList.add('visible');
+      }
+
+      function showToast(type, msg) {
+        toast.className = 'toast ' + type;
+        toast.textContent = msg;
+      }
+
+      function setLoading(loading) {
+        sending = loading;
+        btn.classList.toggle('loading', loading);
+        btn.disabled = loading;
+      }
+
+      function validate() {
+        clearErrors();
+        let valid = true;
+
+        const token = fields.token.el.value.trim();
+        if (!token) {
+          setFieldError('token', 'FCM token is required');
+          valid = false;
+        } else if (token.length < 20) {
+          setFieldError('token', 'Token looks too short — paste the full token');
+          valid = false;
+        }
+
+        const title = fields.title.el.value.trim();
+        if (!title) {
+          setFieldError('title', 'Title is required');
+          valid = false;
+        }
+
+        const body = fields.body.el.value.trim();
+        if (!body) {
+          setFieldError('body', 'Body is required');
+          valid = false;
+        }
+
+        return valid;
+      }
+
+      function buildPayload() {
+        const link = document.getElementById('link').value.trim();
+        return {
+          token: fields.token.el.value.trim(),
+          title: fields.title.el.value.trim(),
+          body: fields.body.el.value.trim(),
+          linkToOpenPage: link || undefined,
+        };
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (sending) return;
+        if (!validate()) return;
+
+        setLoading(true);
+        toast.className = 'toast';
+
+        try {
+          const res = await fetch('/api/send-notification', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildPayload()),
+          });
+
+          const data = await res.json();
+
+          if (data.success) {
+            showToast('success', 'Sent — ' + (data.data?.messageId || 'OK'));
+            form.reset();
+          } else {
+            showToast('error', data.error || 'Failed to send');
+          }
+        } catch (err) {
+          showToast('error', 'Network error — is the server running?');
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      // Copy example link on click
+      document.querySelectorAll('.examples code').forEach(code => {
+        code.addEventListener('click', () => {
+          document.getElementById('link').value = code.textContent;
+        });
+      });
+
+      // Keyboard: Ctrl+Enter to submit
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          form.dispatchEvent(new Event('submit'));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
